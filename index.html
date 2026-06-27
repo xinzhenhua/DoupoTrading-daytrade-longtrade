@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>📘 豆粕交易系统 · 完整笔记</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #080808;
+            color: #d4d4d4;
+            font-family: -apple-system, 'PingFang SC', sans-serif;
+            padding: 0 0 40px 0;
+            min-height: 100vh;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        .app {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 12px 14px 30px;
+        }
+
+        /* ===== 顶栏 ===== */
+        .header {
+            padding: 20px 0 12px;
+            border-bottom: 1px solid #1a1a1a;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+        .header h1 span {
+            color: #e84141;
+        }
+        .header .sub {
+            font-size: 11px;
+            color: #555;
+            letter-spacing: 1px;
+        }
+
+        /* ===== 双栏切换 ===== */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 18px;
+            background: #0f0f0f;
+            border-radius: 12px;
+            padding: 4px;
+            border: 1px solid #181818;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 800;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.25s;
+            color: #555;
+            background: transparent;
+            border: none;
+            letter-spacing: 0.5px;
+        }
+        .tab.active-day {
+            background: #1a0a0a;
+            color: #e84141;
+            box-shadow: 0 0 20px rgba(232, 65, 65, 0.06);
+        }
+        .tab.active-swing {
+            background: #0a0f1a;
+            color: #4a9eff;
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.06);
+        }
+        .tab:hover:not(.active-day):not(.active-swing) {
+            color: #888;
+        }
+        .tab .icon {
+            margin-right: 4px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeUp 0.25s ease;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== 卡片 ===== */
+        .card {
+            background: #0d0d0d;
+            border: 1px solid #171717;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.2px;
+        }
+        .card-title .badge {
+            font-size: 9px;
+            background: #1a1a1a;
+            padding: 2px 8px;
+            border-radius: 20px;
+            color: #666;
+            font-weight: 600;
+        }
+        .card-title .pill {
+            font-size: 10px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+        .pill.red {
+            background: #1a0606;
+            color: #e84141;
+            border: 1px solid #2a0a0a;
+        }
+        .pill.green {
+            background: #061a0f;
+            color: #00b37a;
+            border: 1px solid #0a2a1a;
+        }
+        .pill.blue {
+            background: #050d1a;
+            color: #4a9eff;
+            border: 1px solid #0a1a2a;
+        }
+        .pill.gold {
+            background: #1a1200;
+            color: #d4a017;
+            border: 1px solid #2a1f00;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            padding: 6px 0;
+            border-bottom: 1px solid #121212;
+            font-size: 13px;
+        }
+        .row:last-child {
+            border-bottom: none;
+        }
+        .row .label {
+            color: #777;
+            min-width: 80px;
+            font-weight: 600;
+            font-size: 11px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .row .value {
+            color: #ddd;
+            flex: 1;
+        }
+        .row .value .hl-red {
+            color: #e84141;
+            font-weight: 700;
+        }
+        .row .value .hl-green {
+            color: #00b37a;
+            font-weight: 700;
+        }
+        .row .value .hl-blue {
+            color: #4a9eff;
+            font-weight: 700;
+        }
+        .row .value .hl-gold {
+            color: #d4a017;
+            font-weight: 700;
+        }
+
+        .step-list {
+            padding: 0;
+            list-style: none;
+            counter-reset: step;
+        }
+        .step-list li {
+            counter-increment: step;
+            padding: 8px 0 8px 36px;
+            position: relative;
+            border-bottom: 1px solid #111;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #bbb;
+        }
+        .step-list li:last-child {
+            border-bottom: none;
+        }
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 24px;
+            height: 24px;
+            background: #1a1a1a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: #666;
+        }
+        .step-list li .strong {
+            color: #fff;
+            font-weight: 700;
+        }
+        .step-list li .red {
+            color: #e84141;
+            font-weight: 600;
+        }
+        .step-list li .green {
+            color: #00b37a;
+            font-weight: 600;
+        }
+        .step-list li .gold {
+            color: #d4a017;
+            font-weight: 600;
+        }
+        .step-list li .blue {
+            color: #4a9eff;
+            font-weight: 600;
+        }
+
+        .rule-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 4px 0;
+        }
+        @media (max-width: 500px) {
+            .rule-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .rule-item {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            border-left: 3px solid #333;
+        }
+        .rule-item.bull {
+            border-left-color: #e84141;
+        }
+        .rule-item.bear {
+            border-left-color: #00b37a;
+        }
+        .rule-item.neutral {
+            border-left-color: #d4a017;
+        }
+        .rule-item .rtitle {
+            font-size: 11px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 2px;
+        }
+        .rule-item .rdesc {
+            font-size: 12px;
+            color: #999;
+            line-height: 1.5;
+        }
+
+        .divider {
+            height: 1px;
+            background: #141414;
+            margin: 14px 0;
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 10px;
+            padding: 1px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            margin-right: 4px;
+        }
+        .tag.red {
+            background: #1a0606;
+            color: #e84141;
+        }
+        .tag.green {
+            background: #061a0f;
+            color: #00b37a;
+        }
+        .tag.gold {
+            background: #1a1200;
+            color: #d4a017;
+        }
+        .tag.blue {
+            background: #050d1a;
+            color: #4a9eff;
+        }
+        .tag.gray {
+            background: #111;
+            color: #666;
+        }
+
+        .example-box {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-top: 8px;
+            border: 1px solid #161616;
+            font-size: 12px;
+            line-height: 1.8;
+            color: #aaa;
+        }
+        .example-box .ex-title {
+            color: #d4a017;
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .example-box .ex-highlight {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .compare-table {
+            width: 100%;
+            font-size: 12px;
+            border-collapse: collapse;
+            margin: 6px 0;
+        }
+        .compare-table th {
+            text-align: left;
+            padding: 6px 8px;
+            color: #666;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #1a1a1a;
+        }
+        .compare-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #111;
+            color: #bbb;
+        }
+        .compare-table td:first-child {
+            color: #888;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .compare-table tr:last-child td {
+            border-bottom: none;
+        }
+        .compare-table .highlight-col {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .map-box {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 12px 14px;
+            border: 1px solid #1a1a1a;
+            margin-top: 6px;
+        }
+        .map-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 12px;
+            border-bottom: 1px solid #101010;
+        }
+        .map-row:last-child {
+            border-bottom: none;
+        }
+        .map-row .mlabel {
+            color: #666;
+        }
+        .map-row .mvalue {
+            color: #fff;
+            font-weight: 600;
+        }
+        .map-row .mvalue .up {
+            color: #e84141;
+        }
+        .map-row .mvalue .down {
+            color: #00b37a;
+        }
+
+        .forbidden {
+            background: #0a0505;
+            border: 1px solid #1a0a0a;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 6px;
+        }
+        .forbidden li {
+            font-size: 12px;
+            color: #999;
+            padding: 3px 0;
+            padding-left: 18px;
+            position: relative;
+            list-style: none;
+        }
+        .forbidden li::before {
+            content: "✗";
+            position: absolute;
+            left: 0;
+            color: #e84141;
+            font-weight: 700;
+            font-size: 11px;
+        }
+        .forbidden .f-title {
+            color: #e84141;
+            font-weight: 800;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin: 4px 0;
+        }
+        .check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 4px 0;
+            font-size: 12px;
+            color: #aaa;
+            cursor: pointer;
+        }
+        .check-item .box {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #2a2a2a;
+            border-radius: 4px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #fff;
+            transition: 0.2s;
+            margin-top: 1px;
+        }
+        .check-item.done .box {
+            background: #e84141;
+            border-color: #e84141;
+        }
+        .check-item.done .box::after {
+            content: "✓";
+        }
+        .check-item.done .ctext {
+            color: #888;
+            text-decoration: line-through;
+        }
+        .check-item .ctext {
+            flex: 1;
+            line-height: 1.5;
+        }
+
+        .save-hint {
+            font-size: 10px;
+            color: #444;
+            text-align: center;
+            padding: 14px 0 4px;
+            border-top: 1px solid #111;
+            margin-top: 10px;
+        }
+
+        /* 浮动快算 */
+        .float-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 16px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #e84141;
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 24px rgba(232, 65, 65, 0.3);
+            transition: 0.2s;
+            z-index: 99;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .float-btn:hover {
+            transform: scale(1.06);
+            background: #ff5252;
+        }
+        .float-panel {
+            position: fixed;
+            bottom: 80px;
+            right: 16px;
+            z-index: 98;
+            background: #0d0d0d;
+            border: 1px solid #1a1a1a;
+            border-radius: 12px;
+            padding: 14px;
+            width: 220px;
+            display: none;
+        }
+        .float-panel.open {
+            display: block;
+        }
+        .float-panel .f-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #888;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        .float-panel input {
+            width: 100%;
+            background: #0a0a0a;
+            border: 1px solid #1a1a1a;
+            border-radius: 6px;
+            padding: 6px 8px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+            margin-bottom: 6px;
+        }
+        .float-panel input:focus {
+            border-color: #e84141;
+        }
+        .float-panel .f-result {
+            text-align: center;
+            padding: 8px 0;
+            font-size: 20px;
+            font-weight: 900;
+            color: #d4a017;
+        }
+        .float-panel .f-dir {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 6px;
+        }
+        .float-panel .f-dir button {
+            flex: 1;
+            padding: 4px;
+            border-radius: 4px;
+            border: 1px solid #1a1a1a;
+            background: #0a0a0a;
+            color: #666;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .float-panel .f-dir button.active-long {
+            background: #1a0606;
+            color: #e84141;
+            border-color: #2a0a0a;
+        }
+        .float-panel .f-dir button.active-short {
+            background: #061a0f;
+            color: #00b37a;
+            border-color: #0a2a1a;
+        }
+        .float-panel .f-sub {
+            font-size: 10px;
+            color: #555;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app">
+
+        <!-- 顶栏 -->
+        <div class="header">
+            <div>
+                <h1>📘 豆粕<span>M</span> 交易系统</h1>
+                <div class="sub">日内短线 · 中长线波段 · 双系统完整笔记</div>
+            </div>
+            <div style="font-size:10px;color:#444;text-align:right;">
+                数据存本地<br>
+                <span id="saveTime" style="color:#333;"></span>
+            </div>
+        </div>
+
+        <!-- 双栏切换 -->
+        <div class="tabs">
+            <button class="tab active-day" id="tabDay" onclick="switchTab('day')">
+                <span class="icon">⚡</span> 日内短线
+            </button>
+            <button class="tab" id="tabSwing" onclick="switchTab('swing')">
+                <span class="icon">📈</span> 中长线波段
+            </button>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 页面：日内短线 -->
+        <div class="page active" id="pageDay">
+
+            <!-- 核心定义 -->
+            <div class="card">
+                <div class="card-title">⚡ 日内短线 · 核心定义 <span class="badge">当天平 · 不过夜</span></div>
+                <div class="rule-grid">
+                    <div class="rule-item bull">
+                        <div class="rtitle">📌 持仓时间</div>
+                        <div class="rdesc">几分钟 ~ 几小时，<span style="color:#e84141;font-weight:700;">当天必须平仓</span></div>
+                    </div>
+                    <div class="rule-item neutral">
+                        <div class="rtitle">🎯 止损宽度</div>
+                        <div class="rdesc"><span style="color:#d4a017;font-weight:700;">8-15个点</span>（紧止损）</div>
+                    </div>
+                    <div class="rule-item bull">
+                        <div class="rtitle">📦 仓位大小</div>
+                        <div class="rdesc">中等（单笔亏损 ≤ 总资金 <span style="color:#e84141;font-weight:700;">2%</span>）</div>
+                    </div>
+                    <div class="rule-item bear">
+                        <div class="rtitle">📊 核心逻辑</div>
+                        <div class="rdesc">日线趋势 + <span style="color:#00b37a;font-weight:700;">15分钟</span>回调入场</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 三把斧 -->
+            <div class="card">
+                <div class="card-title">🪓 日内三把斧 <span class="badge">每天背诵</span></div>
+                <ul class="step-list">
+                    <li><span class="strong">① 日线MA60定方向</span><br>昨日收盘价 &gt; MA60 → <span class="red">只做多</span>； &lt; MA60 → <span class="green">只做空</span>。方向不对，全天休息。</li>
+                    <li><span class="strong">② 15分钟MA60找伏击圈</span><br>做多：等价格 <span class="red">跌到15分钟MA60附近</span>（±5点）。做空：等价格 <span class="green">涨到15分钟MA60附近</span>（±5点）。</li>
+                    <li><span class="strong">③ 信号K线收盘确认扳机</span><br>做多：<span class="red">阳包阴</span> 或 <span class="red">锤子线</span>（下影≥实体2倍）。做空：<span class="green">阴包阳</span> 或 <span class="green">射击之星</span>（上影≥实体2倍）。<br><span class="gold">必须等K线完全收盘才能动手！</span></li>
+                </ul>
+            </div>
+
+            <!-- 止损公式 -->
+            <div class="card">
+                <div class="card-title">🛡️ 止损公式 <span class="badge">雷打不动</span></div>
+                <div class="row"><span class="label">做多止损</span><span class="value"><span class="hl-red">信号K线最低价 − 2个点</span></span></div>
+                <div class="row"><span class="label">做空止损</span><span class="value"><span class="hl-green">信号K线最高价 + 2个点</span></span></div>
+                <div class="row"><span class="label">为什么±2</span><span class="value" style="color:#888;font-size:12px;">防止价格刚好打到止损位又拉回去（防止被"毛刺"扫出局）</span></div>
+                <div class="example-box">
+                    <div class="ex-title">📌 实战举例</div>
+                    做多：阳包阴，信号阳线最低价 <span class="ex-highlight">2948</span> → 止损挂 <span class="ex-highlight" style="color:#e84141;">2946</span><br>
+                    做空：射击之星，信号阴线最高价 <span class="ex-highlight">2962</span> → 止损挂 <span class="ex-highlight" style="color:#00b37a;">2964</span>
+                </div>
+            </div>
+
+            <!-- 仓位计算 -->
+            <div class="card">
+                <div class="card-title">💰 仓位计算 <span class="badge">开仓前必算</span></div>
+                <div class="row"><span class="label">公式</span><span class="value"><span class="hl-gold">最大手数 = (账户资金 × 2%) ÷ (止损点数 × 10)</span></span></div>
+                <div class="example-box">
+                    <div class="ex-title">📌 实战举例</div>
+                    账户5万，止损10点 → 最大亏损1000元 → 1000 ÷ (10×10) = <span class="ex-highlight">10手</span><br>
+                    <span style="color:#666;">只开≤10手，绝不多开。</span>
+                </div>
+            </div>
+
+            <!-- 止盈方式 -->
+            <div class="card">
+                <div class="card-title">🎯 止盈方式 <span class="badge">二选一</span></div>
+                <div class="rule-grid">
+                    <div class="rule-item bull">
+                        <div class="rtitle">方式A：固定止盈 <span class="tag gold">新手推荐</span></div>
+                        <div class="rdesc">盈亏比 ≥ <span style="color:#d4a017;font-weight:700;">1.5:1</span>，最好2:1。<br>止损10点 → 止盈20点。挂好单，不用盯盘。</div>
+                    </div>
+                    <div class="rule-item neutral">
+                        <div class="rtitle">方式B：移动止损 <span class="tag blue">进阶</span></div>
+                        <div class="rdesc">不挂止盈单，只移止损。<br>浮盈10点 → 止损上移保本；再涨再移。<br><span style="color:#d4a017;">14:55前必须手动平仓！</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 时间节点 -->
+            <div class="card">
+                <div class="card-title">⏰ 日内时间节点 <span class="badge">铁律</span></div>
+                <div class="row"><span class="label">上午</span><span class="value"><span class="hl-red">11:15后不再开新仓</span> · 11:25前必须平仓</span></div>
+                <div class="row"><span class="label">下午</span><span class="value"><span class="hl-red">14:45后不再开新仓</span> · 14:50-14:55必须平仓</span></div>
+                <div class="row"><span class="label">夜盘</span><span class="value"><span class="hl-red">22:30后不再开新仓</span> · 22:45-22:50必须平仓</span></div>
+                <div style="font-size:11px;color:#555;margin-top:6px;">⚠️ 夜盘不留单过夜，隔夜跳空风险极大。</div>
+            </div>
+
+            <!-- 实战案例 -->
+            <div class="card">
+                <div class="card-title">📖 日内实战案例 <span class="badge">完整推演</span></div>
+                <div class="example-box" style="border-color:#2a1a1a;">
+                    <div class="ex-title">📌 背景</div>
+                    账户5万 · 日线MA60=2977，昨日收盘2983 → <span style="color:#e84141;">方向=多头</span> · 15分钟MA60=2955<br><br>
+                    <div class="ex-title" style="margin-top:6px;">📌 信号出现</div>
+                    价格跌至2956，15分钟K线收盘收出 <span style="color:#d4a017;">锤子线</span>（最低2948，收盘2956，下影≥实体2倍）<br>
+                    → 入场价 <span class="ex-highlight">2956</span> · 止损 <span class="ex-highlight" style="color:#e84141;">2946</span>（2948-2）<br>
+                    → 止损距离10点 → 最大开 <span class="ex-highlight">10手</span>（1000÷100）<br>
+                    → 止盈2:1 = <span class="ex-highlight">2976</span><br><br>
+                    <div class="ex-title" style="margin-top:6px;">📌 结果</div>
+                    下午价格打到2976，止盈触发 → 盈利 <span class="ex-highlight" style="color:#e84141;">+2000元</span>（20点×10手×10）<br>
+                    盈亏比 <span class="ex-highlight">2:1</span> ✅
+                </div>
+            </div>
+
+            <!-- 禁忌 -->
+            <div class="card" style="border-color:#1a0a0a;">
+                <div class="card-title">🚫 日内六大禁忌 <span class="badge">贴墙上</span></div>
+                <ul class="forbidden" style="list-style:none;padding:0;">
+                    <li><span class="f-title">禁止</span> 在信号K线未收盘时提前进场。</li>
+                    <li><span class="f-title">禁止</span> 盘中临时放大止损（亏了就把止损下移）。</li>
+                    <li><span class="f-title">禁止</span> 日线方向向下时做多，或日线方向向上时做空。</li>
+                    <li><span class="f-title">禁止</span> 持仓过夜 / 过午休（14:55前、11:25前、22:50前必须平）。</li>
+                    <li><span class="f-title">禁止</span> 连续亏损后加倍仓位"翻本"。</li>
+                    <li><span class="f-title">禁止</span> 一天交易超过3次。</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 页面：中长线波段 -->
+        <div class="page" id="pageSwing">
+
+            <!-- 核心定义 -->
+            <div class="card">
+                <div class="card-title">📈 中长线波段 · 核心定义 <span class="badge">2天~2周</span></div>
+                <div class="rule-grid">
+                    <div class="rule-item blue">
+                        <div class="rtitle">📌 持仓时间</div>
+                        <div class="rdesc"><span style="color:#4a9eff;font-weight:700;">2天 ~ 2周</span>，主动承担隔夜风险</div>
+                    </div>
+                    <div class="rule-item neutral">
+                        <div class="rtitle">🎯 止损宽度</div>
+                        <div class="rdesc"><span style="color:#d4a017;font-weight:700;">40-80个点</span>（宽止损，覆盖跳空）</div>
+                    </div>
+                    <div class="rule-item blue">
+                        <div class="rtitle">📦 仓位大小</div>
+                        <div class="rdesc"><span style="color:#4a9eff;font-weight:700;">极轻</span>（宽止损迫使轻仓，单笔亏≤总资金2%）</div>
+                    </div>
+                    <div class="rule-item bear">
+                        <div class="rtitle">📊 核心逻辑</div>
+                        <div class="rdesc">日线趋势 + <span style="color:#00b37a;font-weight:700;">1小时</span>回调入场</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 三把斧 -->
+            <div class="card">
+                <div class="card-title">🪓 中长线三把斧 <span class="badge">每周背诵</span></div>
+                <ul class="step-list">
+                    <li><span class="strong">① 日线MA60定方向 + 画三线地图</span><br>收盘价 &gt; MA60 → 做多； &lt; MA60 → 做空。<br>画 <span class="red">支撑线</span>（止损大本营）、<span class="gold">压力线</span>（第一止盈）、<span class="blue">均线伏击圈</span>（MA5/MA10/MA20密集区）。</li>
+                    <li><span class="strong">② 等价格回调到伏击圈</span><br>做多：等价格 <span class="red">跌到MA10-MA20密集区</span>（如2946-2962）。做空：等价格 <span class="green">反弹到压力线附近</span>。<br><span class="gold">绝不在半山腰追涨杀跌！</span></li>
+                    <li><span class="strong">③ 1小时K线形态确认扳机</span><br>做多：<span class="red">看涨吞噬</span> 或 <span class="red">锤子线</span>（等下一根1小时K线收阳确认）。<br>做空：<span class="green">看跌吞噬</span> 或 <span class="green">射击之星</span>（等下一根1小时K线收阴确认）。</li>
+                </ul>
+            </div>
+
+            <!-- 止损公式 -->
+            <div class="card">
+                <div class="card-title">🛡️ 止损公式 <span class="badge">锚定日线支撑</span></div>
+                <div class="row"><span class="label">做多止损</span><span class="value"><span class="hl-red">日线支撑线（前低） − 5~10个点</span></span></div>
+                <div class="row"><span class="label">做空止损</span><span class="value"><span class="hl-green">日线压力线（前高） + 5~10个点</span></span></div>
+                <div class="row"><span class="label">为什么宽止损</span><span class="value" style="color:#888;font-size:12px;">覆盖隔夜跳空风险，给趋势足够的波动空间。止损宽 → 手数必须轻。</span></div>
+                <div class="example-box">
+                    <div class="ex-title">📌 实战举例</div>
+                    日线支撑（前低）= 2887 → 做多止损挂 <span class="ex-highlight" style="color:#e84141;">2880</span>（2887-7）<br>
+                    入场2950，止损2880 → 止损距离 <span class="ex-highlight">70个点</span>
+                </div>
+            </div>
+
+            <!-- 仓位计算 -->
+            <div class="card">
+                <div class="card-title">💰 仓位计算 <span class="badge">宽止损 → 轻仓位</span></div>
+                <div class="row"><span class="label">公式</span><span class="value"><span class="hl-gold">最大手数 = (账户资金 × 2%) ÷ (止损点数 × 10)</span></span></div>
+                <div class="example-box">
+                    <div class="ex-title">📌 实战举例</div>
+                    账户10万，止损70点 → 最大亏损2000元 → 2000 ÷ (70×10) = <span class="ex-highlight">2.8手</span> → 取整开 <span class="ex-highlight">2手</span><br>
+                    <span style="color:#666;">中长线手数通常只有日内的1/3 ~ 1/5。</span>
+                </div>
+            </div>
+
+            <!-- 移动止损管理 -->
+            <div class="card">
+                <div class="card-title">📊 持仓管理 · 移动止损 <span class="badge">让利润奔跑</span></div>
+                <ul class="step-list">
+                    <li><span class="strong">第1步</span>开仓后，止损挂在日线支撑/压力位（如2880）。</li>
+                    <li><span class="strong">第2步</span>价格涨了 <span class="red">30-50个点</span>，把止损上移到 <span class="gold">成本价</span>（保本）。</li>
+                    <li><span class="strong">第3步</span>价格继续涨，每隔 <span class="red">20-30个点</span> 把止损上移一次，锁定利润。</li>
+                    <li><span class="strong">第4步</span>直到止损被打掉 → <span class="gold">被动离场</span>，赚多少算多少。</li>
+                </ul>
+                <div style="font-size:11px;color:#555;margin-top:6px;">⚠️ 每天15:00收盘前看一眼即可，不需要盘中频繁盯盘。</div>
+            </div>
+
+            <!-- 实战案例 -->
+            <div class="card">
+                <div class="card-title">📖 中长线实战案例 <span class="badge">完整推演</span></div>
+                <div class="example-box" style="border-color:#0a1a2a;">
+                    <div class="ex-title">📌 背景</div>
+                    账户10万 · 日线MA60=2977，价格2983 → <span style="color:#4a9eff;">方向=多头</span><br>
+                    支撑线=2887，压力线=3073，伏击圈=2946-2962（MA20-MA5）<br><br>
+                    <div class="ex-title" style="margin-top:6px;">📌 信号出现</div>
+                    价格跌至2955，1小时K线收出 <span style="color:#d4a017;">锤子线</span>（最低2948，收盘2960）<br>
+                    下一根1小时K线收 <span style="color:#d4a017;">小阳线</span> 确认 → 入场价 <span class="ex-highlight">2965</span><br>
+                    止损 <span class="ex-highlight" style="color:#e84141;">2885</span>（支撑线2887-2）→ 止损距离 <span class="ex-highlight">80点</span><br>
+                    最大开 <span class="ex-highlight">2手</span>（2000÷800=2.5取整）<br><br>
+                    <div class="ex-title" style="margin-top:6px;">📌 移动止损过程</div>
+                    第1天：价格涨到3000 → 止损上移到 <span class="ex-highlight">2965</span>（保本）<br>
+                    第3天：价格涨到3040 → 止损上移到 <span class="ex-highlight">3000</span>（锁定35点）<br>
+                    第5天：价格涨到3060 → 止损上移到 <span class="ex-highlight">3030</span>（锁定65点）<br>
+                    第7天：价格回撤，触发3030止损 → 平仓盈利 <span class="ex-highlight" style="color:#4a9eff;">+1300元</span>（65点×2手×10）<br>
+                    持仓时间 <span class="ex-highlight">7天</span>
+                </div>
+            </div>
+
+            <!-- 禁忌 -->
+            <div class="card" style="border-color:#0a0a1a;">
+                <div class="card-title">🚫 中长线六大禁忌 <span class="badge">贴墙上</span></div>
+                <ul class="forbidden" style="list-style:none;padding:0;">
+                    <li><span class="f-title">禁止</span> 在没有1小时信号K线确认的情况下开仓。</li>
+                    <li><span class="f-title">禁止</span> 盘中临时放大止损（宽止损是计划好的，不是临时扩的）。</li>
+                    <li><span class="f-title">禁止</span> 日线方向向下时做多，或日线方向向上时做空。</li>
+                    <li><span class="f-title">禁止</span> 浮亏时补仓"摊平成本"（这是爆仓的捷径）。</li>
+                    <li><span class="f-title">禁止</span> 每天频繁看盘（每天15:00看一次就够了）。</li>
+                    <li><span class="f-title">禁止</span> 基本面和技术面冲突时重仓交易（轻仓或空仓）。</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 双系统对比表（放在最下面，两个页面都能看到） -->
+        <div style="margin-top:8px;">
+            <div class="card" style="border-color:#1a1a1a;">
+                <div class="card-title">⚖️ 日内 vs 中长线 速查对照 <span class="badge">一目了然</span></div>
+                <table class="compare-table">
+                    <tr><th>对比项</th><th>日内短线</th><th>中长线波段</th></tr>
+                    <tr><td>主周期</td><td><span class="highlight-col">15分钟</span>（信号）+ 日线（方向）</td><td><span class="highlight-col">1小时</span>（信号）+ 日线（方向）</td></tr>
+                    <tr><td>止损宽度</td><td style="color:#e84141;font-weight:600;">8-15个点</td><td style="color:#4a9eff;font-weight:600;">40-80个点</td></tr>
+                    <tr><td>仓位大小</td><td>中等（2%风险）</td><td><span style="color:#4a9eff;">极轻</span>（宽止损 → 手数少）</td></tr>
+                    <tr><td>持仓时间</td><td style="color:#e84141;font-weight:600;">当天平，不过夜</td><td style="color:#4a9eff;font-weight:600;">2天 ~ 2周</td></tr>
+                    <tr><td>止盈方式</td><td>固定止盈（2:1）或移动止损</td><td>移动止损为主</td></tr>
+                    <tr><td>看盘频率</td><td>盘中需看15分钟收盘（每15分钟）</td><td>每天15:00看一次</td></tr>
+                    <tr><td>每周交易次数</td><td>3-8笔</td><td>1-2笔</td></tr>
+                    <tr><td>过夜跳空风险</td><td style="color:#e84141;font-weight:600;">不承担</td><td style="color:#4a9eff;font-weight:600;">主动承担（宽止损覆盖）</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="save-hint">
+            📌 所有数据存储在浏览器本地 · 刷新页面不会丢失 · 建议浏览器收藏此页
+        </div>
+
+    </div>
+
+    <!-- ===== 浮动计算器 ===== -->
+    <button class="float-btn" onclick="toggleFloat()">⚡</button>
+    <div class="float-panel" id="floatPanel">
+        <div class="f-title">⚡ 快速盈亏计算</div>
+        <div class="f-dir">
+            <button id="fLong" class="active-long" onclick="setFdir('long')">🔴 做多</button>
+            <button id="fShort" onclick="setFdir('short')">🟢 做空</button>
+        </div>
+        <input type="number" id="fEntry" placeholder="开仓价" oninput="calcF()">
+        <input type="number" id="fExit" placeholder="平仓价" oninput="calcF()">
+        <input type="number" id="fLots" placeholder="手数" value="3" oninput="calcF()">
+        <div class="f-result" id="fResult">--</div>
+        <div class="f-sub" id="fSub">元</div>
+    </div>
+
+    <script>
+        // ===== 双栏切换 =====
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active-day', 'active-swing');
+            });
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            if (tab === 'day') {
+                document.getElementById('tabDay').classList.add('active-day');
+                document.getElementById('pageDay').classList.add('active');
+            } else {
+                document.getElementById('tabSwing').classList.add('active-swing');
+                document.getElementById('pageSwing').classList.add('active');
+            }
+            // 保存偏好
+            localStorage.setItem('pref_tab', tab);
+        }
+
+        // 恢复上次打开的Tab
+        (function() {
+            const pref = localStorage.getItem('pref_tab');
+            if (pref === 'swing') switchTab('swing');
+            else switchTab('day');
+        })();
+
+        // ===== 浮动计算器 =====
+        let fdir = 'long';
+
+        function toggleFloat() {
+            const p = document.getElementById('floatPanel');
+            p.classList.toggle('open');
+        }
+
+        function setFdir(dir) {
+            fdir = dir;
+            const l = document.getElementById('fLong');
+            const s = document.getElementById('fShort');
+            l.className = dir === 'long' ? 'active-long' : '';
+            s.className = dir === 'short' ? 'active-short' : '';
+            calcF();
+        }
+
+        function calcF() {
+            const e = parseFloat(document.getElementById('fEntry').value);
+            const x = parseFloat(document.getElementById('fExit').value);
+            const l = parseFloat(document.getElementById('fLots').value) || 1;
+            const el = document.getElementById('fResult');
+            const sub = document.getElementById('fSub');
+            if (!isNaN(e) && !isNaN(x)) {
+                const pl = (fdir === 'long' ? (x - e) : (e - x)) * l * 10;
+                el.textContent = (pl >= 0 ? '+' : '') + pl.toFixed(0);
+                el.style.color = pl > 0 ? '#e84141' : pl < 0 ? '#00b37a' : '#d4a017';
+                sub.textContent = '元 (' + l + '手 × ' + Math.abs(x - e).toFixed(1) + '点)';
+            } else {
+                el.textContent = '--';
+                el.style.color = '#d4a017';
+                sub.textContent = '输入价格计算';
+            }
+        }
+
+        // 点击面板外部关闭
+        document.addEventListener('click', function(e) {
+            const p = document.getElementById('floatPanel');
+            const b = document.querySelector('.float-btn');
+            if (p.classList.contains('open') && !p.contains(e.target) && !b.contains(e.target)) {
+                p.classList.remove('open');
+            }
+        });
+
+        // ===== 保存时间戳 =====
+        document.getElementById('saveTime').textContent = '更新: ' + new Date().toLocaleString('zh-CN');
+
+        // ===== 键盘快捷键 =====
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.getElementById('floatPanel').classList.remove('open');
+            }
+        });
+
+        // ===== 如果页面包含日线实时地图数据，可通过URL参数或手动更新 =====
+        console.log('📘 豆粕交易系统笔记已加载');
+    </script>
+
+</body>
+</html>
